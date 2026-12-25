@@ -3512,6 +3512,14 @@ for machine, host in (("x86_64", "x86"), ("aarch64", "aarch64")):
   check(f"CUDA expert offload availability follows the host architecture on {machine}",
         offered == (offload_ids if machine == "x86_64" else set()), repr(offered))
 
+cjk_voice_profile = {"ram_gib": 15.3, "ram_class": 32, "gpus": []}
+for machine, host in (("x86_64", "x86"), ("aarch64", "aarch64-apple")):
+  with patch.object(a.platform, "machine", return_value=machine):
+    cjk_picks = {language: a.resolve_best(offload_catalog, dict(cjk_voice_profile, platform=host), field="voice", language=language)[0]
+                 for language in ("ja", "zh-CN", "zh-TW")}
+  check(f"Japanese and Mandarin get a spoken CPU voice on {machine}",
+        cjk_picks == {language: f"whisper-small-kokoro-{language.lower()}-cpu-voice" for language in cjk_picks}, repr(cjk_picks))
+
 arc_voice_gpu = {"vendor": "intel", "family": "intel-arc-b390", "unified": True,
                  "memory_gib": 22.9, "max_memory_gib": 22.9}
 arc_voice_profile = {"platform": "x86", "ram_gib": 30.9, "ram_class": 32, "gpus": [arc_voice_gpu]}
